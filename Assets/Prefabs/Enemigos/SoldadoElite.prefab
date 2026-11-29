@@ -133,7 +133,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6476800645791113264}
   - component: {fileID: 5573822878577798334}
-  - component: {fileID: 2776383941899071868}
+  - component: {fileID: 6565935023953062029}
   - component: {fileID: 2606402423243858902}
   - component: {fileID: 5198772025926681140}
   - component: {fileID: 8908407533674261890}
@@ -189,8 +189,8 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
---- !u!61 &2776383941899071868
-BoxCollider2D:
+--- !u!70 &6565935023953062029
+CapsuleCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -224,17 +224,8 @@ BoxCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0.8}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
   m_Size: {x: 0.7, y: 1.6}
-  m_EdgeRadius: 0
+  m_Direction: 0
 --- !u!114 &2606402423243858902
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -322,6 +313,9 @@ MonoBehaviour:
   apuntaDirecto: 1
   avanzaMientrasDispara: 0
   tiempoParaOlvidar: 2.5
+  rangoPerder: 13
+  rangoEspalda: 4
+  tiempoReaccionGiro: 0.15
 --- !u!114 &1886441629559870841
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -335,7 +329,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoltarObjeto
   posibles:
+  - prefab: {fileID: 3017872749417614903, guid: 5a6e6e549375e994c8ed3f343575e7e9, type: 3}
+    probabilidad: 0.15
   - prefab: {fileID: 3399982821973254444, guid: b32fe34727cd221478cdd25487a029e7, type: 3}
-    probabilidad: 0.25
+    probabilidad: 0.2
   - prefab: {fileID: 1554735336529448065, guid: 92de5b3d6c6d2354fb1bafe627a8630a, type: 3}
     probabilidad: 0.12

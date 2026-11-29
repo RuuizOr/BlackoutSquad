@@ -123,7 +123,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0318885b1acf69f48bf6cdf5a93d7b49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SaludEnemigo
-  vidaMaxima: 220
+  vidaMaxima: 160
   puntos: 10000
   tipoMuerte: 1
   esJefe: 1
@@ -181,7 +181,7 @@ MonoBehaviour:
   animador: {fileID: 5977273135022995045}
   bocaDisparo: {fileID: 5632751628988868015}
   prefabBala: {fileID: 2393574038680330259, guid: a1735aecc0f3abb42bededc1970c5e52, type: 3}
-  "da\xF1oBala": 20
+  "da\xF1oBala": 12
   velocidadBala: 8.5
   vidaBala: 3
   rangoVision: 9
@@ -194,11 +194,11 @@ MonoBehaviour:
   distanciaMaxima: 8
   fuerzaSalto: 14
   balasDirectas: 3
-  balasAbanico: 7
-  anguloAbanico: 70
+  balasAbanico: 5
+  anguloAbanico: 50
   prefabOndaChoque: {fileID: 7023206071843883835, guid: 44c2c719db99ed44db90cfac16d71f68, type: 3}
   prefabMortero: {fileID: 388026556888046742, guid: 439b14f043477da4a9e2c8ee7237f7e9, type: 3}
-  "da\xF1oContacto": 25
+  "da\xF1oContacto": 15
   colorFase2: {r: 1, g: 0.6, b: 0.55, a: 1}
 --- !u!1 &2948461477778105746
 GameObject:

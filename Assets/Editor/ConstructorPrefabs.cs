@@ -254,9 +254,9 @@ public static partial class ConstructorJuego
         armaAmetralladora = Arma(r + "Ametralladora.asset", "AMETRALLADORA", G("Objetos/icono_ametralladora.png"), "disparo_ametralladora.wav",
             pfBalaJugador, 0.08f, 1, 20f, 1.0f, 1, 3f, 150);
         armaEscopeta = Arma(r + "Escopeta.asset", "ESCOPETA", G("Objetos/icono_escopeta.png"), "disparo_escopeta.wav",
-            pfPerdigon, 0.6f, 1, 16f, 0.24f, 6, 14f, 30);
+            pfPerdigon, 0.6f, 2, 16f, 0.4f, 6, 12f, 30);      // alcance ~6.4 u (antes 3.8) y 2 de daño por perdigón
         armaLanzallamas = Arma(r + "Lanzallamas.asset", "LANZALLAMAS", G("Objetos/icono_lanzallamas.png"), "llama_SINTETIZADO.wav",
-            pfLlama, 0.05f, 1, 9f, 0.35f, 1, 6f, 200);
+            pfLlama, 0.05f, 1, 9f, 0.5f, 1, 6f, 200);         // alcance ~4.5 u (antes 3.2)
         armaLanzallamas.expulsaCasquillo = false;
         armaLanzallamas.muestraFogonazo = false;
         armaLanzallamas.intervaloSonido = 0.12f;
@@ -409,7 +409,7 @@ public static partial class ConstructorJuego
         string r = RutaPrefabs + "/Enemigos/";
         var dropsRaso = new[] { (pfItemAmetralladora, 0.08f), (pfItemBotiquin, 0.08f) };
         var dropsEscudo = new[] { (pfItemGranadas, 0.45f), (pfItemBotiquin, 0.08f) };
-        var dropsElite = new[] { (pfItemEscopeta, 0.25f), (pfItemBotiquin, 0.12f) };
+        var dropsElite = new[] { (pfItemAmetralladora, 0.15f), (pfItemEscopeta, 0.2f), (pfItemBotiquin, 0.12f) };
 
         pfSoldado = Soldado("SoldadoRaso", G("Personajes/soldado_raso.png"), 1, 100, 0f, false, false, 1, 1.6f, 2.4f, 0.7f, dropsRaso, r);
         pfSoldadoEscudo = Soldado("SoldadoEscudo", G("Personajes/soldado_escudo.png"), 5, 200, 1f, false, true, 1, 2.3f, 1.4f, 0.9f, dropsEscudo, r);
@@ -455,7 +455,8 @@ public static partial class ConstructorJuego
         rb.gravityScale = 3f;
         rb.freezeRotation = true;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
-        BoxCollider2D bc = go.AddComponent<BoxCollider2D>();
+        CapsuleCollider2D bc = go.AddComponent<CapsuleCollider2D>(); // cápsula: no se traba en esquinas ni uniones de tiles
+        bc.direction = CapsuleDirection2D.Vertical;
         bc.size = new Vector2(anchoCuerpo, 1.6f);
         bc.offset = new Vector2(0f, 0.8f);
         bc.sharedMaterial = matSinFriccion;
@@ -486,6 +487,8 @@ public static partial class ConstructorJuego
         Asignar(e, "balasPorRafaga", balasRafaga);
         Asignar(e, "tiempoEntreRafagas", tiempoRafaga);
         Asignar(e, "velocidadPersecucion", velocidadPersecucion);
+        Asignar(e, "rangoPerder", 13f);
+        Asignar(e, "tiempoReaccionGiro", avanza ? 0.7f : 0.15f);
 
         SoltarObjeto so = go.AddComponent<SoltarObjeto>();
         AsignarDrops(so, drops);
@@ -601,6 +604,19 @@ public static partial class ConstructorJuego
         Asignar(spc, "aplicarDificultad", false);
         Asignar(spc, "invulnerableAlInicio", true);
         Asignar(spc, "renders", new Object[] { srpc });
+        GameObject bocaPc = Nuevo("Boca", pc.transform, Capas.Enemigo);
+        bocaPc.transform.localPosition = new Vector3(-1.1f, 1.9f, 0f);
+        GameObject salidaPc = Nuevo("SalidaRefuerzos", pc.transform, Capas.Enemigo);
+        salidaPc.transform.localPosition = new Vector3(-2.2f, 0.1f, 0f);
+        PuntoControlJefe ia = pc.AddComponent<PuntoControlJefe>();
+        Asignar(ia, "bocaDisparo", bocaPc.transform);
+        Asignar(ia, "prefabBala", pfBalaEnemiga);
+        Asignar(ia, "dañoBala", 15);
+        Asignar(ia, "velocidadBala", 7.5f);
+        Asignar(ia, "rangoVision", 14f);
+        Asignar(ia, "distanciaActivacion", 18f);
+        Asignar(ia, "prefabRefuerzo", pfSoldado);
+        Asignar(ia, "puntoSalida", salidaPc.transform);
         pfPuntoControl = GuardarPrefab(pc, r + "PuntoControl.prefab");
 
         // ----- Nivel 3: Comandante Kruger -----
@@ -619,7 +635,7 @@ public static partial class ConstructorJuego
         bc3.offset = new Vector2(0f, 0.83f);
         bc3.sharedMaterial = matSinFriccion;
         SaludEnemigo s3 = j3.AddComponent<SaludEnemigo>();
-        Asignar(s3, "vidaMaxima", 220);
+        Asignar(s3, "vidaMaxima", 160);
         Asignar(s3, "puntos", 10000);
         Asignar(s3, "esJefe", true);
         Asignar(s3, "aplicarDificultad", false);
@@ -633,7 +649,7 @@ public static partial class ConstructorJuego
         Asignar(jk, "animador", a3);
         Asignar(jk, "bocaDisparo", boca3.transform);
         Asignar(jk, "prefabBala", pfBalaPesada);
-        Asignar(jk, "dañoBala", 20);
+        Asignar(jk, "dañoBala", 12);
         Asignar(jk, "velocidadBala", 8.5f);
         Asignar(jk, "prefabOndaChoque", pfOndaChoque);
         Asignar(jk, "prefabMortero", pfMortero);

@@ -145,6 +145,8 @@ public static partial class ConstructorJuego
         Vector3 posJefe = Vector3.zero;
         GameObject puntoControl = null;
         var tramosAgua = new List<(int x0, int x1, int fila)>();
+        var iniciosZona = new List<int>();   // '{' inicio de una zona de combate
+        var finesZona = new List<int>();     // '}' fin (barrera) de una zona de combate
 
         for (int r = 0; r < alto; r++)
         {
@@ -193,6 +195,8 @@ public static partial class ConstructorJuego
                     case ']': paredX = x; break;
                     case 'J': posJefe = pie; break;
                     case 'Z': puntoControl = Instanciar(pfPuntoControl, pie, raizEnemigos); break;
+                    case '{': iniciosZona.Add(x); break;
+                    case '}': finesZona.Add(x); break;
                     case 'p': Decorar(raizDecor, G("Objetos/palmera_grande.png"), pie, -8, 1f); break;
                     case 'q': Decorar(raizDecor, G("Objetos/palmera_chica.png"), pie, -8, 1f); break;
                     case 'b': Decorar(raizDecor, G(cfg.tema == "selva" ? "Objetos/arbusto_fierce.png" : "Objetos/helecho.png"), pie, -3, 0.8f); break;
@@ -228,6 +232,31 @@ public static partial class ConstructorJuego
         BoxCollider2D bi = izq.AddComponent<BoxCollider2D>();
         bi.size = new Vector2(1f, alto * 3f);
         bi.offset = new Vector2(0f, alto);
+
+        // ----- Zonas de combate ('{' ... '}'): barrera hasta eliminar a los enemigos, premio de vida extra -----
+        iniciosZona.Sort();
+        finesZona.Sort();
+        for (int z = 0; z < iniciosZona.Count && z < finesZona.Count; z++)
+        {
+            int x0 = iniciosZona[z], x1 = finesZona[z];
+            GameObject barreraZona = Barrera("BarreraZona" + (z + 1), raizEscenario, x1 + 0.5f, alto);
+            var enemigosZona = new List<Object>();
+            foreach (Transform e in raizEnemigos)
+                if (e.position.x > x0 && e.position.x < x1 && e.GetComponent<SaludEnemigo>() != null)
+                    enemigosZona.Add(e.GetComponent<SaludEnemigo>());
+            GameObject zonaGo = Nuevo("ZonaCombate" + (z + 1), raizEscenario, Capas.Disparador);
+            zonaGo.transform.position = new Vector3(x0 + 0.5f, 0f, 0f);
+            BoxCollider2D bz = zonaGo.AddComponent<BoxCollider2D>();
+            bz.isTrigger = true;
+            bz.size = new Vector2(1f, alto * 3f);
+            bz.offset = new Vector2(0f, alto * 1.5f);
+            ZonaCombate zc = zonaGo.AddComponent<ZonaCombate>();
+            Asignar(zc, "barrera", barreraZona);
+            Asignar(zc, "enemigos", enemigosZona.ToArray());
+            Asignar(zc, "prefabRecompensa", pfItemVida);
+            Asignar(zc, "minX", (float)x0);
+            Asignar(zc, "maxX", (float)x1);
+        }
 
         // ----- Arena del jefe -----
         GameObject paredDerecha = Barrera("ParedArena", raizEscenario, paredX + 0.5f, alto);

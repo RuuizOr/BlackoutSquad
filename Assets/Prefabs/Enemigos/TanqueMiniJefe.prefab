@@ -193,6 +193,7 @@ MonoBehaviour:
   tiempoAturdido: 1.6
   "da\xF1oContacto": 30
   cajaContacto: {x: 4.6, y: 1.8}
+  duracionMaximaEmbestida: 2.5
 --- !u!114 &1493681598016271406
 MonoBehaviour:
   m_ObjectHideFlags: 0

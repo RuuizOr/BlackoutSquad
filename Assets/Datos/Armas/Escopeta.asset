@@ -19,11 +19,11 @@ MonoBehaviour:
   intervaloSonido: 0
   prefabBala: {fileID: 5164078099421130525, guid: 9388143ede9e1a04e947a118d7f2c42f, type: 3}
   cadencia: 0.6
-  "da\xF1o": 1
+  "da\xF1o": 2
   velocidadBala: 16
-  vidaBala: 0.24
+  vidaBala: 0.4
   proyectilesPorDisparo: 6
-  dispersionGrados: 14
+  dispersionGrados: 12
   expulsaCasquillo: 1
   muestraFogonazo: 1
   municion: 30

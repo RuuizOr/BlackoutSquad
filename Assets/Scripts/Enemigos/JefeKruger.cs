@@ -17,11 +17,11 @@ public class JefeKruger : JefeBase
 
     [Header("Ataques")]
     [SerializeField] int balasDirectas = 3;
-    [SerializeField] int balasAbanico = 7;
-    [SerializeField] float anguloAbanico = 70f;
+    [SerializeField] int balasAbanico = 5;
+    [SerializeField] float anguloAbanico = 50f;
     [SerializeField] GameObject prefabOndaChoque;
     [SerializeField] GameObject prefabMortero;
-    [SerializeField] int dañoContacto = 25;
+    [SerializeField] int dañoContacto = 15;
     [SerializeField] Color colorFase2 = new Color(1f, 0.6f, 0.55f);
 
     EstadoKruger estado = EstadoKruger.Caminar;
@@ -30,6 +30,7 @@ public class JefeKruger : JefeBase
     int restantes;
     bool enElAire;
     float tiempoEnAire;
+    int ultimoAtaque = -1;
 
     public int Fase => fase;
 
@@ -94,8 +95,8 @@ public class JefeKruger : JefeBase
                 {
                     DispararBala(DireccionAlJugador(), null, 1f);
                     restantes--;
-                    contador = fase == 1 ? 0.35f : 0.18f;
-                    if (restantes <= 0) Cambiar(EstadoKruger.Caminar, fase == 1 ? 1.8f : 1.1f);
+                    contador = fase == 1 ? 0.4f : 0.28f;
+                    if (restantes <= 0) Cambiar(EstadoKruger.Caminar, fase == 1 ? 2f : 1.6f);
                 }
                 break;
 
@@ -107,8 +108,8 @@ public class JefeKruger : JefeBase
                 {
                     DispararAbanico();
                     restantes--;
-                    contador = 0.7f;
-                    if (restantes <= 0) Cambiar(EstadoKruger.Caminar, 1f);
+                    contador = 1f;
+                    if (restantes <= 0) Cambiar(EstadoKruger.Caminar, 1.5f);
                 }
                 break;
 
@@ -124,8 +125,8 @@ public class JefeKruger : JefeBase
                     float x = Jugador.position.x + Random.Range(-2f, 2f);
                     LanzarMortero(prefabMortero, transform.position + Vector3.up * 3.5f, x, 1.1f);
                     restantes--;
-                    contador = 0.35f;
-                    if (restantes <= 0) Cambiar(EstadoKruger.Caminar, 1f);
+                    contador = 0.55f;
+                    if (restantes <= 0) Cambiar(EstadoKruger.Caminar, 1.5f);
                 }
                 break;
         }
@@ -141,14 +142,18 @@ public class JefeKruger : JefeBase
         if (fase == 1)
         {
             restantes = balasDirectas;
-            Cambiar(EstadoKruger.Disparar, 0.2f);
+            Cambiar(EstadoKruger.Disparar, 0.45f);
             return;
         }
-        int r = Random.Range(0, 4);
-        if (r == 0) { restantes = 2; Cambiar(EstadoKruger.Abanico, 0.3f); }
+        // Fase 2: no repite el mismo ataque dos veces seguidas y avisa antes de cada uno
+        int r;
+        do { r = Random.Range(0, 4); } while (r == ultimoAtaque);
+        ultimoAtaque = r;
+        AudioManager.Sonar(Sfx.AlarmaJefe, 0.35f);
+        if (r == 0) { restantes = 2; Cambiar(EstadoKruger.Abanico, 0.6f); }
         else if (r == 1) { EmpezarSalto(); }
-        else if (r == 2) { restantes = 4; Cambiar(EstadoKruger.Morteros, 0.3f); }
-        else { restantes = balasDirectas + 2; Cambiar(EstadoKruger.Disparar, 0.2f); }
+        else if (r == 2) { restantes = 3; Cambiar(EstadoKruger.Morteros, 0.6f); }
+        else { restantes = balasDirectas + 1; Cambiar(EstadoKruger.Disparar, 0.45f); }
     }
 
     void Cambiar(EstadoKruger nuevo, float espera)
@@ -195,7 +200,7 @@ public class JefeKruger : JefeBase
             Efectos.Explosion(transform.position + Vector3.up * 0.3f, false);
             CrearOnda(Vector2.left);
             CrearOnda(Vector2.right);
-            Cambiar(EstadoKruger.Caminar, 1.2f);
+            Cambiar(EstadoKruger.Caminar, 1.6f);
         }
     }
 
@@ -203,7 +208,7 @@ public class JefeKruger : JefeBase
     {
         if (prefabOndaChoque == null) return;
         GameObject o = PoolObjetos.Sacar(prefabOndaChoque, transform.position + new Vector3(dir.x * 1.2f, 0.45f, 0f), Quaternion.identity);
-        o.GetComponent<Bala>().Disparar(dir, 7.5f, dañoBala, 2.5f);
+        o.GetComponent<Bala>().Disparar(dir, 6.5f, dañoBala, 2.5f);
     }
 
     void Mover(float vx)

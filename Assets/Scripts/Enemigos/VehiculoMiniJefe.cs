@@ -19,17 +19,42 @@ public class VehiculoMiniJefe : JefeBase
     [SerializeField] int dañoContacto = 30;
     [SerializeField] Vector2 cajaContacto = new Vector2(2.6f, 1.6f);
 
+    [SerializeField] float duracionMaximaEmbestida = 2.5f; // seguro: ninguna embestida dura más que esto
+
     EstadoVehiculo estado = EstadoVehiculo.Avanzar;
     float contador;
     int disparosRestantes;
     float direccionEmbestida;
+    float tiempoEmbestida;
+    float xAnterior;
+    float tiempoAtorado;
     int turnos;
+
+    // Mitad del ancho real del tanque (el collider escalado). La embestida debe terminar al tocar la pared,
+    // no a 2 unidades fijas de ella: el tanque mide ~2.4 de la orilla al centro y nunca llegaba a ese punto,
+    // así que se quedaba empujando la pared para siempre, de espaldas y sin volver a disparar.
+    float MedioAncho
+    {
+        get
+        {
+            Collider2D c = GetComponent<Collider2D>();
+            return c != null ? c.bounds.extents.x : 1.5f;
+        }
+    }
 
     public override void Activar()
     {
         base.Activar();
-        estado = EstadoVehiculo.Avanzar;
-        contador = tiempoAvance;
+        CambiarA(EstadoVehiculo.Avanzar, tiempoAvance);
+    }
+
+    void CambiarA(EstadoVehiculo nuevo, float espera)
+    {
+        estado = nuevo;
+        contador = espera;
+        tiempoEmbestida = 0f;
+        tiempoAtorado = 0f;
+        xAnterior = transform.position.x;
     }
 
     protected override void ActualizarIA()
@@ -48,8 +73,8 @@ public class VehiculoMiniJefe : JefeBase
                 if (contador <= 0f)
                 {
                     turnos++;
-                    if (turnos % 2 == 0) { estado = EstadoVehiculo.PrepararEmbestida; contador = tiempoPreparacion; AudioManager.Sonar(Sfx.AlarmaJefe, 0.5f); }
-                    else { estado = EstadoVehiculo.Disparar; disparosRestantes = disparosPorTurno; contador = 0.3f; }
+                    if (turnos % 2 == 0) { CambiarA(EstadoVehiculo.PrepararEmbestida, tiempoPreparacion); AudioManager.Sonar(Sfx.AlarmaJefe, 0.5f); }
+                    else { CambiarA(EstadoVehiculo.Disparar, 0.3f); disparosRestantes = disparosPorTurno; }
                 }
                 break;
 
@@ -64,7 +89,7 @@ public class VehiculoMiniJefe : JefeBase
                     CamaraSeguimiento.Sacudir(0.12f, 0.15f);
                     disparosRestantes--;
                     contador = tiempoEntreDisparos / Agresividad;
-                    if (disparosRestantes <= 0) { estado = EstadoVehiculo.Avanzar; contador = tiempoAvance; }
+                    if (disparosRestantes <= 0) CambiarA(EstadoVehiculo.Avanzar, tiempoAvance);
                 }
                 break;
 
@@ -77,7 +102,7 @@ public class VehiculoMiniJefe : JefeBase
                 if (contador <= 0f)
                 {
                     direccionEmbestida = Lado;
-                    estado = EstadoVehiculo.Embestida;
+                    CambiarA(EstadoVehiculo.Embestida, 0f);
                     CamaraSeguimiento.Sacudir(0.15f, 0.3f);
                 }
                 break;
@@ -85,29 +110,41 @@ public class VehiculoMiniJefe : JefeBase
             case EstadoVehiculo.Embestida:
                 Mover(direccionEmbestida * velocidadEmbestida);
                 animador.Reproducir("Mover");
-                bool llegoAlBorde = (direccionEmbestida > 0f && transform.position.x >= arenaMaxX - 2f) ||
-                                    (direccionEmbestida < 0f && transform.position.x <= arenaMinX + 2f);
-                if (llegoAlBorde)
+                tiempoEmbestida += Time.deltaTime;
+
+                // Termina al llegar a la orilla de la arena (contando el ancho real), al quedar frenado
+                // contra una pared/obstáculo, o por tiempo máximo. Antes solo revisaba la orilla con un margen fijo.
+                float margen = MedioAncho + 0.75f;
+                bool llegoAlBorde = (direccionEmbestida > 0f && transform.position.x >= arenaMaxX - margen) ||
+                                    (direccionEmbestida < 0f && transform.position.x <= arenaMinX + 1f + margen);
+                tiempoAtorado = Mathf.Abs(transform.position.x - xAnterior) < 0.02f ? tiempoAtorado + Time.deltaTime : 0f;
+                xAnterior = transform.position.x;
+                bool frenado = tiempoEmbestida > 0.25f && tiempoAtorado > 0.12f;
+                if (llegoAlBorde || frenado || tiempoEmbestida > duracionMaximaEmbestida)
                 {
                     Mover(0f);
                     CamaraSeguimiento.Sacudir(0.3f, 0.3f);
                     AudioManager.Sonar(Sfx.ExplosionChica);
-                    estado = EstadoVehiculo.Aturdido;
-                    contador = tiempoAturdido;
+                    CambiarA(EstadoVehiculo.Aturdido, tiempoAturdido);
                 }
                 break;
 
             case EstadoVehiculo.Aturdido:
-                // Queda de espaldas al jugador: ¡momento de dispararle atrás!
+                // Queda de espaldas al jugador un momento: ¡oportunidad para dispararle atrás!
                 Mover(0f);
                 animador.Reproducir("Idle");
-                if (contador <= 0f) { estado = EstadoVehiculo.Avanzar; contador = tiempoAvance; }
+                if (contador <= 0f)
+                {
+                    MirarAlJugador(); // se voltea hacia el jugador y vuelve a atacar
+                    CambiarA(EstadoVehiculo.Avanzar, tiempoAvance);
+                }
                 break;
         }
 
-        // Nunca sale de la arena
+        // Nunca sale de la arena (usando su ancho real)
+        float limite = MedioAncho + 0.2f;
         Vector3 p = transform.position;
-        p.x = Mathf.Clamp(p.x, arenaMinX + 1.5f, arenaMaxX - 1.5f);
+        p.x = Mathf.Clamp(p.x, arenaMinX + 1f + limite, arenaMaxX - limite);
         transform.position = p;
     }
 

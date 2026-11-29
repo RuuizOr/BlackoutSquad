@@ -21,7 +21,7 @@ MonoBehaviour:
   cadencia: 0.05
   "da\xF1o": 1
   velocidadBala: 9
-  vidaBala: 0.35
+  vidaBala: 0.5
   proyectilesPorDisparo: 1
   dispersionGrados: 6
   expulsaCasquillo: 0
