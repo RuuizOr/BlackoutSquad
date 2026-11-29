@@ -35,6 +35,7 @@ public class EnemigoSoldado : EnemigoBase
     float xAnterior, tiempoAtorado;
     bool intentandoMoverse;
     float tiempoJugadorDetras;
+    float sinPerseguir; // tras atorarse persiguiendo, se queda disparando un rato antes de volver a intentarlo
 
     protected override void Awake()
     {
@@ -95,6 +96,14 @@ public class EnemigoSoldado : EnemigoBase
             estado = EstadoSoldado.Disparo;
             return;
         }
+        // Algo lo frena (otro soldado, un escalón): en lugar de caminar contra el obstáculo, dispara desde ahí
+        if (tiempoAtorado > 0.5f)
+        {
+            estado = EstadoSoldado.Disparo;
+            sinPerseguir = 2f;
+            Mover(0f);
+            return;
+        }
         Mover(velocidadPersecucion * Lado);
         Animar("Caminar");
     }
@@ -106,7 +115,8 @@ public class EnemigoSoldado : EnemigoBase
         float dist = Mathf.Abs(Jugador.position.x - transform.position.x);
 
         // Se aleja demasiado: volver a perseguir (si puede caminar hacia él)
-        if (dist > distanciaDisparo * 1.3f && HaySueloAdelante()) { estado = EstadoSoldado.Persecucion; return; }
+        if (sinPerseguir > 0f) sinPerseguir -= Time.deltaTime;
+        if (dist > distanciaDisparo * 1.3f && HaySueloAdelante() && sinPerseguir <= 0f) { estado = EstadoSoldado.Persecucion; return; }
 
         // El soldado con escudo avanza mientras dispara, cubierto, hasta su distancia mínima
         bool avanzar = avanzaMientrasDispara && dist > distanciaMinima && HaySueloAdelante() && tiempoAtorado < 0.4f;
